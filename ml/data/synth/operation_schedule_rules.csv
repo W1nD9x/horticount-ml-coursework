@@ -1,0 +1,5 @@
+id,operation_id,days_of_week,frequency,is_active,start_time,end_time,once_date,row_from,row_to,created_at
+3fb06e55-5746-4ede-8c32-916369ad49d8,a119fa2c-1be1-4007-9f31-1b65e0acc655,"{0,1,2,3,4,5,6}",weekly,True,07:30:00,,,,,2025-09-27T12:31:51+03:00
+0c4be1ae-8404-433c-a891-4221dd79d5a4,3f42abdd-db5f-4285-a930-2986547b52a0,"{1,2,4,5}",weekly,True,08:00:00,,,,,2025-09-27T13:00:12+03:00
+558d7f44-28e7-4e2c-b1b9-7e0f727480ae,c4460764-5355-4d93-8eae-3d122eda5c8f,"{1,2,4,5}",weekly,True,07:30:00,,,,,2025-09-27T13:09:59+03:00
+b72648ff-7f32-4b8f-af34-a6e4cc964fc4,3d2d33ab-c3b2-434c-a80e-26e207780255,"{1,2,3,4,5,6}",weekly,True,07:30:00,,,,,2025-09-27T12:31:29+03:00

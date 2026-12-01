@@ -1,0 +1,4 @@
+id,block_id,name,name_en,target_rows_per_day,created_at,archived_at
+48f87d51-2248-49b8-8e3b-8132c55b38cf,7d115906-d658-42e6-9734-7079d53248e0,"Низовой овощевод (сбор, обрыв листа)","Lower-level grower (harvest, leaf removal)",6,2025-09-26T10:05:00+03:00,
+bc08ffca-fa67-4bd3-a813-96511b0a165a,7d115906-d658-42e6-9734-7079d53248e0,Верховой овощевод (приспускание),Upper-level grower (lowering),38,2025-09-26T10:05:00+03:00,
+ba866848-2865-418f-8022-7a02b3582a04,7d115906-d658-42e6-9734-7079d53248e0,"Верховой овощевод (уход, прокрутка)","Upper-level grower (care, twisting)",13,2025-09-26T10:05:00+03:00,

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+ml/data/demo_accounts.csv
+*.aux
+*.log
+*.out
+*.toc
+!ml/results/run.log
