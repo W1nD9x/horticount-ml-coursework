@@ -35,15 +35,31 @@ PREAMBLE = r"""% !TEX program = xelatex
 % Файл сгенерирован ml/report/build_tim.py из ml/report/content.py — правки текста вносить туда.
 \documentclass[14pt,a4paper]{extreport}
 
-\usepackage{timcw}
-
+\usepackage{fontspec}
 \setmainfont{PT Serif}[Ligatures=TeX]
+\usepackage{timcw}
 \setsansfont{PT Sans}[Ligatures=TeX]
 \setmonofont{PT Mono}[Ligatures=TeX]
 
 % ── дополнения к шаблону (в timcw.sty их нет) ──
 \usepackage{amsmath,amssymb}
-\usepackage{float}
+\usepackage{longtable}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\LTpre}{6pt}
+\setlength{\LTpost}{6pt}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\titlespacing*{\chapter}{0pt}{4pt}{18pt}
+\setlength{\abovedisplayskip}{6pt plus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\cftbeforetoctitleskip}{6pt}
+\setlength{\cftaftertoctitleskip}{18pt}
+\setlength{\cftbeforechapskip}{14pt}
 \usepackage{array}
 \usepackage[labelsep=endash]{caption}
 \captionsetup[figure]{name=Рисунок,justification=centering}
@@ -51,7 +67,7 @@ PREAMBLE = r"""% !TEX program = xelatex
 \addto\captionsrussian{\renewcommand{\figurename}{Рисунок}\renewcommand{\tablename}{Таблица}}
 \graphicspath{{img/}}
 % Бланки А4 занимают целый лист и входят в общую нумерацию без печати номера.
-\newcommand{\blankform}[1]{%
+\newcommand{\courseform}[1]{%
   \thispagestyle{empty}%
   \AddToHookNext{shipout/background}{%
     \put(0,-\paperheight){\includegraphics[width=\paperwidth,height=\paperheight]{forms/#1.pdf}}}%
@@ -59,13 +75,15 @@ PREAMBLE = r"""% !TEX program = xelatex
 }
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
-% в тексте рисунки, таблицы и формулы упоминаются сквозными номерами (рисунок 1 … 16)
+% Сквозная нумерация объектов в обеих главах
 \counterwithout{figure}{chapter}
 \counterwithout{table}{chapter}
 \counterwithout{equation}{chapter}
 \usepackage{fvextra}
-\fvset{fontsize=\scriptsize,breaklines=true,breakanywhere=true,baselinestretch=1}
+\newcommand{\codesize}{\fontsize{10pt}{10.9pt}\selectfont}
+\fvset{fontsize=\codesize,breaklines=true,breakanywhere=true,baselinestretch=1}
 \usepackage{xurl}
+\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
 \urlstyle{same}
 % длинные слова («веб-приложения», «HortiCount») не вылезают за поле
 \emergencystretch=3em
@@ -82,7 +100,16 @@ PREAMBLE = r"""% !TEX program = xelatex
 \usepackage{xpatch}
 \xpatchcmd{\cwtitle}{Студент 1 курса}{Студент """ + str(TITLE["course"]) + r""" курса}{}{\PackageError{main}{Не удалось поправить курс на титуле}{}}
 
+% В шаблоне \addcontentsline стоит перед заголовком. Якорь создаётся на новой странице.
+\renewcommand{\intro}{\chapter*{Введение}\addcontentsline{toc}{chapter}{Введение}}
+\renewcommand{\conclusion}{\chapter*{Заключение}\addcontentsline{toc}{chapter}{Заключение}}
+\renewcommand{\applications}{\chapter*{Приложения}\addcontentsline{toc}{chapter}{Приложения}}
 \begin{document}
+\makeatletter
+\setlength{\@fptop}{0pt plus 1fil}
+\setlength{\@fpsep}{12pt plus 0.1fil}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
 """
 
 
@@ -114,7 +141,11 @@ class TimDoc:
     @staticmethod
     def text(s: str) -> str:
         """Абзац → LaTeX; ссылки [1, 5] → \\cite{src1,src5} (номера по порядку \\bibitem совпадают со списком)."""
-        s = inline(s)
+        s = inline(s.replace("**", ""))
+        # Номера в общем тексте служат ключами, в PDF их подставляет LaTeX.
+        s = re.sub(r"\b(рисунок|рисунке|рисунка|рисунку) (\d+)\b", r"\1~\\ref{fig:\2}", s, flags=re.I)
+        s = re.sub(r"\b(таблица|таблице|таблицы|таблицу) (\d+)\b", r"\1~\\ref{tab:\2}", s, flags=re.I)
+        s = re.sub(r"\b(формул[аеуы]) \((\d+)\)", r"\1~\\eqref{eq:\2}", s, flags=re.I)
         # в PT Serif нет греческих букв и стрелки — набираем их формулой
         for ch, tex in (("τ", r"\(\tau\)"), ("ν", r"\(\nu\)"), ("ρ", r"\(\rho\)"), ("→", r"\(\rightarrow\)"),
                         ("∈", r"\(\in\)")):
@@ -128,9 +159,9 @@ class TimDoc:
         if structural and low.startswith("введение"):
             self.w("\n\\newpage\n\\intro\n\n")
         elif structural and low.startswith("заключение"):
-            self.w("\n\\newpage\n\\conclusion\n\n")
+            self.w("\n\\clearpage\n\\conclusion\n\n")
         elif structural and low.startswith("список"):
-            self.w("\n\\newpage\n\\centeredrefname\n\\clearpage\n"
+            self.w("\n\\newpage\n\\centeredrefname\n\\clearpage\n\\phantomsection\n"
                    "\\addcontentsline{toc}{chapter}{Список использованных источников}\n"
                    "\\begin{thebibliography}{99}\n")
             self.in_bib = True
@@ -150,13 +181,13 @@ class TimDoc:
 
     def bullets(self, items):
         self._close_list()
-        self.parts.append(r"\begin{itemize}" + "\n")
+        self.parts.append(r"\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}" + "\n")
         for it in items:
             self.parts.append(r"\item " + self.text(it) + "\n")
         self.in_list = True
 
     def formula(self, text, num=None, tex=None):
-        self.w(r"\begin{equation}" + "\n  " + (tex or esc(text)) + "\n" + r"\end{equation}" + "\n")
+        self.w(r"\begin{equation}" + rf"\label{{eq:{num}}}" + "\n  " + (tex or esc(text)) + "\n" + r"\end{equation}" + "\n")
 
     def where(self, text):
         self.w(r"\noindent " + self.text(text) + "\n\n")
@@ -166,9 +197,14 @@ class TimDoc:
         path = Path(path)
         name = path.name if path.parent.name != "app" else "app_" + path.name
         self.images[name] = path
-        self.w("\\begin{figure}[H]\n\\centering\n"
+        # Обе карточки бригадира помещаются на один лист с подписями.
+        if name.startswith("app_brig_"):
+            width_cm = 10.4
+        elif name.startswith("app_agro_"):
+            width_cm = 11.6
+        self.w("\\begin{figure}[!htb]\n\\centering\n"
                f"\\includegraphics[width={min(width_cm, 16.5)}cm]{{{name}}}\n"
-               f"\\caption{{{self.text(caption)}}}\n\\end{{figure}}\n\n")
+               f"\\caption{{{self.text(caption)}}}\\label{{fig:{self.fig_n}}}\n\\end{{figure}}\n\n")
 
     def table(self, caption, header, rows, widths=None, size=12):
         self.tab_n += 1
@@ -177,12 +213,20 @@ class TimDoc:
         k = min(1.0, (16.6 - 0.45 * n) / sum(widths))  # ширина текста по шаблону: 21 − 3 − 1 = 17 см
         cols = "|".join((f"L{{{w * k:.2f}cm}}" if i == 0 else f"C{{{w * k:.2f}cm}}") for i, w in enumerate(widths))
         font = r"\footnotesize" if size <= 11 else r"\small"
-        lines = [r"\begin{table}[H]", r"\caption{" + self.text(caption) + "}", r"\centering", font,
-                 r"\begin{singlespacing}", r"\begin{tabular}{|" + cols + "|}", r"\hline",
-                 # \hspace{0pt} — чтобы LaTeX мог перенести и первое слово в узкой ячейке
-                 " & ".join(r"\hspace{0pt}\textbf{" + inline(str(h)) + "}" for h in header) + r" \\ \hline"]
-        lines += [" & ".join(inline(str(v)) for v in row) + r" \\ \hline" for row in rows]
-        lines += [r"\end{tabular}", r"\end{singlespacing}", r"\end{table}", ""]
+        spec = "{|" + cols + "|}"
+        title = r"\caption{" + self.text(caption) + rf"}}\label{{tab:{self.tab_n}}}"
+        head = " & ".join(r"\hspace{0pt}\textbf{" + inline(str(h)) + "}" for h in header) + r" \\ \hline"
+        body = [" & ".join(inline(str(v)) for v in row) + r" \\ \hline" for row in rows]
+        if len(rows) >= 10:
+            # При переносе высокой таблицы повторяем шапку и номер.
+            lines = [r"\begin{singlespacing}", font, r"\begin{longtable}" + spec,
+                     title + r" \\ \hline", head, r"\endfirsthead",
+                     rf"\multicolumn{{{n}}}{{r}}{{Продолжение таблицы~\thetable}} \\ \hline",
+                     head, r"\endhead", *body, r"\end{longtable}", r"\end{singlespacing}", ""]
+        else:
+            lines = [r"\begin{table}[!htb]", title, r"\centering", font,
+                     r"\begin{singlespacing}", r"\begin{tabular}" + spec, r"\hline",
+                     head, *body, r"\end{tabular}", r"\end{singlespacing}", r"\end{table}", ""]
         self.w("\n".join(lines) + "\n")
 
     def code(self, text, size=9):
@@ -211,10 +255,10 @@ def title_block() -> str:
             f"\\cwtitle{{{esc(content.TOPIC)}}}{{{t['group']}}}{{{t['author']}}}{{{t['city_year']}}}"
             f"{{{t['direction']}}}{{{t['profile']}}}\n"
             "\\newpage\n\n"
-            "\\blankform{Задание}\n"
-            "\\blankform{Рецензия}\n\n"
+            "\\courseform{Задание}\n"
+            "\\courseform{Рецензия}\n\n"
             "\\renewcommand{\\contentsname}{\\hfill Содержание\\hfill}\n\n"
-            "\\tableofcontents\n"
+            "\\hypersetup{linktoc=all}\\tableofcontents\n"
             "\\end{singlespacing}\n")
 
 
@@ -252,7 +296,7 @@ def main():
     if not xelatex:
         print("XeLaTeX не найден — скомпилируйте папку tim/ в Overleaf (компилятор XeLaTeX)")
         return
-    for _ in range(2):
+    for _ in range(3):
         r = subprocess.run([xelatex, "-interaction=nonstopmode", "-halt-on-error", "main.tex"], cwd=OUT_DIR,
                            capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
