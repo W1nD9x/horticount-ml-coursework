@@ -3,7 +3,7 @@
 Стилевой файл шаблона timcw.sty и логотип копируются без изменений; main.tex строится по образцу main.tex шаблона
 (\\cwtitle, \\intro, \\chapter[Глава \\thechapter. …]{…}, \\section, \\conclusion, thebibliography, \\applications).
 Текст — тот же, что и для Word-версии (content.py). Результат: ml/report/tim/ (main.tex, timcw.sty, tim-logo.png,
-img/) и main.pdf, если установлен XeLaTeX. Папку tim/ можно целиком загрузить в Overleaf (компилятор XeLaTeX).
+img/, forms/) и main.pdf, если установлен XeLaTeX. Папку tim/ можно целиком загрузить в Overleaf (компилятор XeLaTeX).
 
     python report/build_tim.py [--template путь_к_шаблону/XeLaTeX] [--no-compile]
 """
@@ -50,6 +50,13 @@ PREAMBLE = r"""% !TEX program = xelatex
 \captionsetup[table]{name=Таблица,justification=raggedright,singlelinecheck=false,position=top}
 \addto\captionsrussian{\renewcommand{\figurename}{Рисунок}\renewcommand{\tablename}{Таблица}}
 \graphicspath{{img/}}
+% Бланки А4 занимают целый лист и входят в общую нумерацию без печати номера.
+\newcommand{\blankform}[1]{%
+  \thispagestyle{empty}%
+  \AddToHookNext{shipout/background}{%
+    \put(0,-\paperheight){\includegraphics[width=\paperwidth,height=\paperheight]{forms/#1.pdf}}}%
+  \null\newpage
+}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 % в тексте рисунки, таблицы и формулы упоминаются сквозными номерами (рисунок 1 … 16)
@@ -204,6 +211,8 @@ def title_block() -> str:
             f"\\cwtitle{{{esc(content.TOPIC)}}}{{{t['group']}}}{{{t['author']}}}{{{t['city_year']}}}"
             f"{{{t['direction']}}}{{{t['profile']}}}\n"
             "\\newpage\n\n"
+            "\\blankform{Задание}\n"
+            "\\blankform{Рецензия}\n\n"
             "\\renewcommand{\\contentsname}{\\hfill Содержание\\hfill}\n\n"
             "\\tableofcontents\n"
             "\\end{singlespacing}\n")

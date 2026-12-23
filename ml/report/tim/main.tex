@@ -19,6 +19,13 @@
 \captionsetup[table]{name=Таблица,justification=raggedright,singlelinecheck=false,position=top}
 \addto\captionsrussian{\renewcommand{\figurename}{Рисунок}\renewcommand{\tablename}{Таблица}}
 \graphicspath{{img/}}
+% Бланки А4 занимают целый лист и входят в общую нумерацию без печати номера.
+\newcommand{\blankform}[1]{%
+  \thispagestyle{empty}%
+  \AddToHookNext{shipout/background}{%
+    \put(0,-\paperheight){\includegraphics[width=\paperwidth,height=\paperheight]{forms/#1.pdf}}}%
+  \null\newpage
+}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 % в тексте рисунки, таблицы и формулы упоминаются сквозными номерами (рисунок 1 … 16)
@@ -51,6 +58,9 @@
 \enlargethispage{2\baselineskip}
 \cwtitle{Прогнозирование выработки рабочих тепличного комбината методами машинного обучения на данных системы учёта HortiCount}{Д-Э 21-24}{Жаринов К.\,С.}{Москва 2026}{09.03.02 Информационные системы и технологии}{Большие данные и машинное обучение}
 \newpage
+
+\blankform{Задание}
+\blankform{Рецензия}
 
 \renewcommand{\contentsname}{\hfill Содержание\hfill}
 
